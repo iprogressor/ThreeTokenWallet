@@ -1,0 +1,29 @@
+#include "imports/stdlib.fc";
+
+() recv_internal(int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    var cs = in_msg_full.begin_parse();
+    var flags = cs~load_uint(4);
+    var sender_addr = cs~load_msg_addr();
+    var in_msg_body = in_msg_body~load_uint(32);
+    var op = in_msg_body~load_uint(32);
+    throw_unless(100, op == 0x7362d09c); ;; transfer
+    var query_id = in_msg_body~load_uint(64);
+    var amount = in_msg_body~load_coins();
+    var destination = in_msg_body~load_msg_addr();
+    var response_destination = in_msg_body~load_msg_addr();
+    var custom_payload = in_msg_body~load_dict();
+    var forward_ton_amount = in_msg_body~load_coins();
+    var forward_payload = in_msg_body~load_ref();
+    var mode = 3;
+    var msg = begin_cell()
+        .store_uint(0x18, 6)
+        .store_slice(response_destination)
+        .store_coins(0)
+        .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+        .store_slice(destination)
+        .store_coins(amount)
+        .store_uint(0, 1 + 1 + 1)
+        .store_ref(forward_payload)
+    .end_cell();
+    send_raw_message(msg, mode);
+} 
